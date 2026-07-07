@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Your Seat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="wrap">
+
+    <!-- ============================================================
+         EDIT ME: swap in the couple's names / date / venue here.
+         ============================================================ -->
+    <div class="site-header">
+      <p class="kicker">Welcome</p>
+      <h1 class="monogram">Find Your Seat</h1>
+      <hr class="hairline">
+      <p class="subtitle">Search your name below to find your table.</p>
+    </div>
+
+    <div class="search-box">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Type your first or last name…"
+        autocomplete="off"
+        autocapitalize="words"
+      >
+    </div>
+
+    <div class="results" id="results">
+      <div class="state-message">
+        <span class="display">Loading the seating chart…</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const resultsEl = document.getElementById('results');
+  const searchInput = document.getElementById('searchInput');
+  let allGuests = [];
+  let loaded = false;
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function guestCardHtml(g) {
+    return `
+      <div class="guest-card">
+        <div class="guest-info">
+          <div class="guest-name">${escapeHtml(g.firstName)} ${escapeHtml(g.lastName)}</div>
+          <div class="guest-meta">${escapeHtml(g.cityState || '')}</div>
+        </div>
+        <div class="guest-table">Table ${escapeHtml(g.table || '—')}</div>
+      </div>
+    `;
+  }
+
+  function renderFullList(guests) {
+    if (!guests.length) {
+      renderEmptyState();
+      return;
+    }
+    let html = '';
+    let lastLetter = null;
+    guests.forEach((g) => {
+      const letter = (g.firstName || '#').trim().charAt(0).toUpperCase() || '#';
+      if (letter !== lastLetter) {
+        html += `<div class="letter-heading">${escapeHtml(letter)}</div>`;
+        lastLetter = letter;
+      }
+      html += guestCardHtml(g);
+    });
+    resultsEl.innerHTML = html;
+  }
+
+  function renderFilteredList(guests, query) {
+    if (!guests.length) {
+      resultsEl.innerHTML = `
+        <div class="state-message">
+          <span class="display">No match for "${escapeHtml(query)}"</span>
+          Double-check the spelling, or try just your first or last name.
+        </div>
+      `;
+      return;
+    }
+    resultsEl.innerHTML = guests.map(guestCardHtml).join('');
+  }
+
+  function renderEmptyState() {
+    resultsEl.innerHTML = `
+      <div class="state-message">
+        <span class="display">Seating chart coming soon</span>
+        Please check back closer to the big day.
+      </div>
+    `;
+  }
+
+  function renderErrorState() {
+    resultsEl.innerHTML = `
+      <div class="state-message">
+        <span class="display">Something went wrong</span>
+        Please refresh the page, or ask a member of the wedding party for help.
+      </div>
+    `;
+  }
+
+  function handleSearch() {
+    const q = searchInput.value.trim().toLowerCase();
+    if (!loaded) return;
+    if (!q) {
+      renderFullList(allGuests);
+      return;
+    }
+    const filtered = allGuests.filter((g) => {
+      const first = (g.firstName || '').toLowerCase();
+      const last = (g.lastName || '').toLowerCase();
+      const full = `${first} ${last}`;
+      return first.includes(q) || last.includes(q) || full.includes(q);
+    });
+    renderFilteredList(filtered, searchInput.value.trim());
+  }
+
+  searchInput.addEventListener('input', handleSearch);
+
+  fetch('/api/guests')
+    .then((r) => r.json())
+    .then((data) => {
+      allGuests = Array.isArray(data.guests) ? data.guests.slice() : [];
+      allGuests.sort((a, b) => {
+        const fn = (a.firstName || '').localeCompare(b.firstName || '', undefined, { sensitivity: 'base' });
+        if (fn !== 0) return fn;
+        return (a.lastName || '').localeCompare(b.lastName || '', undefined, { sensitivity: 'base' });
+      });
+      loaded = true;
+      handleSearch();
+    })
+    .catch(() => {
+      loaded = true;
+      renderErrorState();
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,329 @@
+/* ============================================================
+   Wedding Seating Chart — shared styles
+   Palette: warm ivory, dusty rose, deep sage, soft gold hairline
+   ============================================================ */
+
+:root {
+  --ivory: #FAF6F0;
+  --ivory-deep: #F3EBE0;
+  --ink: #2B2521;
+  --ink-soft: #6B615A;
+  --rose: #B8677B;
+  --rose-deep: #9C4F62;
+  --sage: #5F6F52;
+  --gold: #B99B5B;
+  --card: #FFFFFF;
+  --shadow: 0 8px 24px rgba(43, 37, 33, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: 'Jost', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px 80px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 480px;
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.monogram {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 2.6rem;
+  letter-spacing: 0.04em;
+  color: var(--rose-deep);
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.site-header .kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-size: 0.68rem;
+  color: var(--sage);
+  margin: 0 0 10px;
+  font-weight: 500;
+}
+
+.hairline {
+  width: 64px;
+  height: 2px;
+  background: var(--gold);
+  margin: 14px auto 0;
+  border: none;
+  opacity: 0.8;
+}
+
+.subtitle {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+/* ---------- Search ---------- */
+
+.search-box {
+  position: relative;
+  margin-bottom: 28px;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 15px 18px;
+  font-size: 1.05rem;
+  font-family: 'Jost', sans-serif;
+  border: 1px solid #E4DACB;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-box input:focus {
+  border-color: var(--rose);
+  box-shadow: 0 8px 24px rgba(184, 103, 123, 0.18);
+}
+
+.search-box input::placeholder {
+  color: #B4A99C;
+}
+
+/* ---------- Results ---------- */
+
+.results {
+  display: flex;
+  flex-direction: column;
+}
+
+.letter-heading {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+  font-size: 2.1rem;
+  color: var(--rose);
+  padding: 22px 2px 4px;
+  border-bottom: 1px solid var(--gold);
+  margin-bottom: 8px;
+  line-height: 1;
+}
+
+.letter-heading:first-child {
+  padding-top: 2px;
+}
+
+.guest-card {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(43, 37, 33, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guest-info {
+  min-width: 0;
+}
+
+.guest-name {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guest-meta {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guest-table {
+  flex-shrink: 0;
+  background: var(--ivory-deep);
+  border: 1px solid #E4DACB;
+  color: var(--rose-deep);
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 7px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.state-message {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  padding: 40px 10px;
+  line-height: 1.6;
+}
+
+.state-message .display {
+  font-size: 1.3rem;
+  color: var(--rose-deep);
+  display: block;
+  margin-bottom: 8px;
+}
+
+/* ---------- Admin ---------- */
+
+.admin-card {
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 32px 26px;
+}
+
+.admin-card h1 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.7rem;
+  margin: 0 0 4px;
+  color: var(--rose-deep);
+}
+
+.admin-card p.help {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  margin: 0 0 22px;
+  line-height: 1.5;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+.field label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.field input[type="text"],
+.field input[type="password"] {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 1rem;
+  border: 1px solid #E4DACB;
+  border-radius: 8px;
+  background: var(--ivory);
+  color: var(--ink);
+  outline: none;
+}
+
+.field input:focus {
+  border-color: var(--rose);
+}
+
+.file-drop {
+  border: 1.5px dashed #D8CBB8;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  margin-bottom: 16px;
+  background: var(--ivory);
+}
+
+.file-drop input {
+  margin-top: 10px;
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+button.primary {
+  width: 100%;
+  padding: 13px;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: 'Jost', sans-serif;
+  color: #fff;
+  background: var(--rose-deep);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+button.primary:hover { background: var(--rose); }
+
+button.primary:disabled {
+  background: #CBB9BE;
+  cursor: not-allowed;
+}
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  margin-top: 14px;
+}
+
+.msg {
+  font-size: 0.87rem;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  line-height: 1.4;
+}
+
+.msg.error {
+  background: #FAE7E7;
+  color: #9B3A3A;
+}
+
+.msg.success {
+  background: #E9F0E4;
+  color: #4A5A3E;
+}
+
+.meta-line {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-top: 18px;
+  text-align: center;
+}
+
+@media (max-width: 380px) {
+  .monogram { font-size: 2.1rem; }
+  .letter-heading { font-size: 1.8rem; }
+}

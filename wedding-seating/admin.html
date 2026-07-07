@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<div class="page">
+  <div class="wrap">
+
+    <!-- ---------- Login screen ---------- -->
+    <div class="admin-card" id="loginCard">
+      <h1>Admin Access</h1>
+      <p class="help">Log in to upload or replace the guest seating list.</p>
+
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="off">
+      </div>
+
+      <button class="primary" id="loginBtn">Log In</button>
+      <div id="loginMsg"></div>
+    </div>
+
+    <!-- ---------- Upload screen (hidden until login) ---------- -->
+    <div class="admin-card" id="uploadCard" style="display:none;">
+      <h1>Upload Guest List</h1>
+      <p class="help">
+        Upload an Excel file (.xlsx) with four columns, in any order:
+        <strong>First Name</strong>, <strong>Last Name</strong>,
+        <strong>City/State</strong>, <strong>Table Number</strong>.
+        This will completely replace the current list.
+      </p>
+
+      <div class="file-drop">
+        Choose your .xlsx file
+        <input type="file" id="fileInput" accept=".xlsx,.xls">
+      </div>
+
+      <button class="primary" id="uploadBtn" disabled>Upload &amp; Replace Guest List</button>
+      <div id="uploadMsg"></div>
+      <div class="meta-line" id="metaLine"></div>
+
+      <button class="link" id="logoutBtn">Log out</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const loginCard = document.getElementById('loginCard');
+  const uploadCard = document.getElementById('uploadCard');
+  const usernameEl = document.getElementById('username');
+  const passwordEl = document.getElementById('password');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginMsg = document.getElementById('loginMsg');
+  const fileInput = document.getElementById('fileInput');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const uploadMsg = document.getElementById('uploadMsg');
+  const metaLine = document.getElementById('metaLine');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  let session = { username: '', password: '' };
+  let parsedGuests = null;
+
+  function showMsg(el, text, type) {
+    el.innerHTML = `<div class="msg ${type}">${text}</div>`;
+  }
+  function clearMsg(el) { el.innerHTML = ''; }
+
+  loginBtn.addEventListener('click', async () => {
+    const username = usernameEl.value.trim();
+    const password = passwordEl.value;
+    clearMsg(loginMsg);
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Checking…';
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        session = { username, password };
+        loginCard.style.display = 'none';
+        uploadCard.style.display = 'block';
+        loadMeta();
+      } else {
+        showMsg(loginMsg, data.message || 'Incorrect username or password.', 'error');
+      }
+    } catch (err) {
+      showMsg(loginMsg, 'Could not reach the server. Please try again.', 'error');
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Log In';
+    }
+  });
+
+  async function loadMeta() {
+    try {
+      const res = await fetch('/api/guests');
+      const data = await res.json();
+      const count = Array.isArray(data.guests) ? data.guests.length : 0;
+      const updated = data.meta && data.meta.updatedAt
+        ? new Date(data.meta.updatedAt).toLocaleString()
+        : 'never';
+      metaLine.textContent = `Current list: ${count} guests · last updated ${updated}`;
+    } catch (err) {
+      metaLine.textContent = '';
+    }
+  }
+
+  // ---- Column matching helpers ----
+  function normalizeKey(k) {
+    return String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  function findColumn(rowKeys, matchers) {
+    for (const key of rowKeys) {
+      const norm = normalizeKey(key);
+      if (matchers.some((m) => norm.includes(m))) return key;
+    }
+    return null;
+  }
+
+  function parseWorkbook(workbook) {
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+    if (!rows.length) return [];
+
+    const keys = Object.keys(rows[0]);
+    const firstKey = findColumn(keys, ['first']);
+    const lastKey = findColumn(keys, ['last']);
+    const cityKey = findColumn(keys, ['city', 'state']);
+    const tableKey = findColumn(keys, ['table']);
+
+    if (!firstKey) {
+      throw new Error('Could not find a "First Name" column in the file.');
+    }
+
+    return rows
+      .map((row) => ({
+        firstName: String(row[firstKey] ?? '').trim(),
+        lastName: lastKey ? String(row[lastKey] ?? '').trim() : '',
+        cityState: cityKey ? String(row[cityKey] ?? '').trim() : '',
+        table: tableKey ? String(row[tableKey] ?? '').trim() : ''
+      }))
+      .filter((g) => g.firstName.length > 0);
+  }
+
+  fileInput.addEventListener('change', () => {
+    clearMsg(uploadMsg);
+    parsedGuests = null;
+    uploadBtn.disabled = true;
+
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const guests = parseWorkbook(workbook);
+        if (!guests.length) {
+          showMsg(uploadMsg, 'No guest rows found in that file.', 'error');
+          return;
+        }
+        parsedGuests = guests;
+        uploadBtn.disabled = false;
+        showMsg(uploadMsg, `Ready to upload ${guests.length} guests.`, 'success');
+      } catch (err) {
+        showMsg(uploadMsg, 'Could not read that file: ' + err.message, 'error');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  uploadBtn.addEventListener('click', async () => {
+    if (!parsedGuests) return;
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = 'Uploading…';
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: session.username,
+          password: session.password,
+          guests: parsedGuests
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showMsg(uploadMsg, `Guest list updated — ${data.count} guests are now live.`, 'success');
+        fileInput.value = '';
+        parsedGuests = null;
+        loadMeta();
+      } else {
+        showMsg(uploadMsg, data.message || 'Upload failed.', 'error');
+      }
+    } catch (err) {
+      showMsg(uploadMsg, 'Could not reach the server. Please try again.', 'error');
+    } finally {
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Upload & Replace Guest List';
+    }
+  });
+
+  logoutBtn.addEventListener('click', () => {
+    session = { username: '', password: '' };
+    parsedGuests = null;
+    usernameEl.value = '';
+    passwordEl.value = '';
+    fileInput.value = '';
+    clearMsg(loginMsg);
+    clearMsg(uploadMsg);
+    uploadCard.style.display = 'none';
+    loginCard.style.display = 'block';
+  });
+</script>
+
+</body>
+</html>
